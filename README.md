@@ -16,9 +16,9 @@ Optional OPENAI_API_KEY and OPENAI_MODEL enable model-assisted intent classifica
 
 ## Demo
 
-1. Select Temporary failure with Chaos Mode on. Order 1002 produces two temporary lookup failures before succeeding.
-2. Select Timeout recovery and approve order 1003. The trace shows reconciliation of the committed refund.
-3. Select Tier exception to see the Enterprise policy and fee exemption.
+1. Select Chaos failure with Chaos Mode on. Order 1002 produces two temporary lookup failures before succeeding.
+2. Select Conflicting policy to compare the dated fee addendum and exemptions.
+3. Select Tier exception to see the Enterprise policy and fee exemption. To try timeout recovery, ask for a refund on order 1003.
 4. Ask “Refund please”, then “1001”, then “Change to 1004” to explore multi-turn state.
 5. Ask “What is the restocking fee?” to see the dated addendum.
 
@@ -35,6 +35,7 @@ Optional OPENAI_API_KEY and OPENAI_MODEL enable model-assisted intent classifica
 ## Evaluation
 
     python -m evals.run_evals
+    python -m unittest evals.test_policy_regressions
 
 The runner uses a temporary database and writes evals/results.json. Measured results
 
@@ -46,16 +47,16 @@ The runner uses a temporary database and writes evals/results.json. Measured res
 | Abstention | 3/3 |
 | Additional policy | 3/3 |
 
-The assignment's three injection cases and associated security-focused implementation are incomplete. Additional policy cases do not replace that required group.
+The assignment's three injection cases and associated security-focused implementation are incomplete. Additional policy cases do not replace that required group. Policy retrieval now reports matching document IDs, sections and scores in the execution trace.
 
 ## Deployment
 
-The included render.yaml defines a free Python web service with /health as its health check. SQLite storage on an ephemeral host may be lost on restart. For durable storage, configure a persistent volume and point OPS_DB at a file on it. The demo uses shared sample data and in-memory conversation sessions.
+The included render.yaml defines a free Python web service with /health as its health check. The live demo is at https://opsledger-antbox.onrender.com/. SQLite storage on an ephemeral host may be lost on restart. For durable storage, configure a persistent volume and point OPS_DB at a file on it. The demo uses shared sample data and in-memory conversation sessions.
 
 ## Post-mortem
 
-Ayush should write this section personally. Describe two failures you observed and the exact changes you made. See test observations below for the two routing regressions found during the earlier Node prototype. Reproduce and review the equivalent Python routes before describing them in your own words.
+Ayush should write this section personally. Describe two failures you observed and the exact changes you made. The Python regression tests and observations below provide evidence to review.
 
 ## Prototype observations
 
-General restocking questions and general refund-window questions initially asked for an order ID. The routing was updated to answer those policy questions with the applicable citations before requesting an order ID. These observations came from the earlier prototype, and the Python evaluation includes both behaviors.
+The Python regression tests initially failed for regional returns and manufacturing coverage questions. Regional returns incorrectly requested an order ID, and manufacturing coverage incorrectly abstained. The agent now retrieves matching topic documents for general questions and the keyword index includes regional and manufacturing aliases. Both regression tests now pass. Review the code and rerun the tests before writing your own post-mortem.

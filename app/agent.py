@@ -17,20 +17,23 @@ def chat(db, state, message, chaos=False):
     if intent:
         trace.append({"tool":"intent_classifier","result":intent})
         lower+=" "+intent
-    if not match:
-        refs=[]
-        if re.search(r"restocking|fee policy|refund fee",lower):
-            refs=["ADD-01","FEE-02"]
-        elif re.search(r"refund window|return window|how many days",lower):
-            refs=["REF-01","REF-02"]
-        elif "shipping" in lower:
-            refs=["SHIP-01"]
-        elif "warranty" in lower:
-            refs=["WAR-01"]
-        elif "settlement" in lower or "bank" in lower:
-            refs=["PAY-01"]
-        if refs:
-            return {"reply":"\n".join(document(r)["text"]+" "+citation(r) for r in refs),"trace":trace}
+    if not match and re.search(r"\b(what|when|how|explain|describe|tell me)\b",lower):
+        topics=set()
+        if re.search(r"restocking|\bfee",lower): topics.add("fee")
+        elif re.search(r"refund window|return window|how many days|refund policy",lower): topics.update(("window","enterprise"))
+        if re.search(r"regional|region|\beu\b",lower): topics.add("region")
+        if re.search(r"shipping|dispatch|express",lower): topics.add("shipping")
+        if re.search(r"warranty|manufacturing|coverage|covered",lower): topics.add("warranty")
+        if re.search(r"settlement|bank|how long.*refund",lower): topics.add("settlement")
+        hits=[p for p in retrieve(message) if p["topic"] in topics]
+        # The dated addendum replaces the older fee rate for the demo clock.
+        if "fee" in topics:
+            hits=[p for p in hits if p["id"]!="FEE-01"]
+            if any(p["id"]=="ADD-01" for p in hits) and not any(p["id"]=="FEE-02" for p in hits):
+                hits.append({**document("FEE-02"),"score":0})
+        if hits:
+            trace.append({"tool":"policy_retrieval","results":[{"id":p["id"],"section":p["section"],"score":p["score"]} for p in hits]})
+            return {"reply":"\n".join(p["text"]+" "+citation(p["id"]) for p in hits),"trace":trace}
     if not match and not re.search(r"refund|return|eligible|order|continue|yes",lower):
         return {"reply":"I don't know from the available policies. Please contact an operations specialist.","trace":trace}
     oid=state.get("order_id")

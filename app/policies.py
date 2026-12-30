@@ -19,10 +19,19 @@ def citation(doc_id):
 
 def retrieve(query):
     words = set(re.findall(r"[a-z]{3,}",query.lower()))
+    aliases = {
+        "restocking":"fee", "fees":"fee", "coverage":"warranty",
+        "manufacturing":"warranty", "regional":"region", "returns":"return",
+        "covered":"warranty", "express":"shipping", "bank":"settlement"
+    }
+    words |= {aliases[w] for w in list(words) if w in aliases}
+    stop = {"what","when","does","the","and","for","are","how","can","with","policy","from","about","does","qualify","for"}
+    words -= stop
     hits = []
     for key in INDEX:
         doc = document(key)
-        score = len(words & set(re.findall(r"[a-z]{3,}",(doc["title"]+" "+doc["text"]).lower())))
+        indexed = set(re.findall(r"[a-z]{3,}",(doc["title"]+" "+doc["text"]+" "+doc["topic"]).lower()))
+        score = len(words & indexed)
         if score:
             hits.append({**doc,"score":score})
     return sorted(hits,key=lambda x:x["score"],reverse=True)
