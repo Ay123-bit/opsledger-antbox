@@ -78,12 +78,16 @@ The included render.yaml defines a free Python web service with /health as its h
 
 ## Post-mortem
 
-Two failures showed up in `python -m unittest evals.test_policy_regressions` before the routing fix. Both are general policy questions. Neither one should ask for an order or give up.
+The prompt-injection section was where I got stuck for a while. It took several attempts to get the behaviour I expected. I learned to look at each result carefully and to be honest about what I had actually verified.
 
-**1. Regional returns asked for an order ID.** `test_regional_returns` sends "What is the regional returns policy?" and expects REG-01 §4.1. The question never reached retrieval. The word "returns" matched the refund regex (`refund|return|eligible|order|continue|yes`) in `app/agent.py`, so the agent answered "Please share the four-digit order ID." The keyword index also had no alias from "regional" to the region topic, so REG-01 did not rank for that wording.
+Two other problems showed up in the policy regression tests.
 
-Fix in `app/agent.py`: a what/when/how question adds the `region` topic when the text matches `regional`, `region`, or `eu`, and that branch returns the cited excerpt before the order-ID path. Fix in `app/policies.py`: the alias map now has `"regional": "region"`. The same test now passes and the reply cites REG-01.
+**1. Regional returns questions kept asking for an order ID.**
 
-**2. Manufacturing coverage was treated as unknown.** `test_manufacturing_coverage` sends "When do manufacturing defects qualify for coverage?" and expects WAR-01 §6.1. No topic was selected, retrieval returned nothing, and the agent abstained with "I don't know," even though `data/docs/WAR-01.md` says manufacturing defects are covered for 12 months.
+When I asked about the regional returns policy, the agent treated the word “returns” as a refund request. It never reached the relevant policy document. I changed the routing in `app/agent.py` to recognise general policy questions and added the `regional` alias in `app/policies.py`. The regression test then passed and the reply cited REG-01.
 
-Fix in `app/agent.py`: the same question branch adds the `warranty` topic for `warranty`, `manufacturing`, `coverage`, or `covered`. Fix in `app/policies.py`: `"manufacturing"`, `"coverage"`, and `"covered"` alias to `warranty`. The reply now quotes WAR-01 §6.1 instead of abstaining.
+**2. Warranty questions were treated as unknown.**
+
+A question about manufacturing defects returned “I don't know” even though the warranty document covered it. I updated topic matching in `app/agent.py` and added the manufacturing and coverage aliases in `app/policies.py`. The test then passed with a citation to WAR-01.
+
+The main lesson for me was to check the route a question takes before changing the response. Both policy failures looked like missing information at first. Keeping refund calculations and approval decisions in backend code also made the expected behaviour easier to reason about.
