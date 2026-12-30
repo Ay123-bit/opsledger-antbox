@@ -7,12 +7,17 @@ function message(who,text) {
   row.append(label,content); $('messages').append(row); $('messages').scrollTop=$('messages').scrollHeight;
 }
 function start() { message('agent','Hello. Ask about a policy or share an order ID to review a refund.'); }
-function trace(items) {
+function trace(items,metrics) {
   const root=$('trace'); root.replaceChildren();
+  if(metrics) {
+    const summary=document.createElement('p');summary.className='hint';
+    summary.textContent='Request '+metrics.duration_ms+' ms · Tokens '+(metrics.model_tokens??'unavailable')+' · USD '+(metrics.cost_usd??'unavailable');
+    root.append(summary);
+  }
   if(!items.length) { const p=document.createElement('p');p.className='empty';p.textContent='No backend tools needed.';root.append(p);return; }
   items.forEach((item,i)=>{
     const el=document.createElement('details');el.className='step';
-    const title=document.createElement('summary');title.textContent=String(i+1).padStart(2,'0')+'  '+item.tool;
+    const title=document.createElement('summary');title.textContent=String(i+1).padStart(2,'0')+'  '+item.tool+(item.duration_ms==null?'':' · '+item.duration_ms+' ms');
     const body=document.createElement('pre');body.textContent=JSON.stringify(item,null,2);
     el.append(title,body);root.append(el);
   });
@@ -38,7 +43,7 @@ async function send(text) {
   document.querySelectorAll('.review').forEach(b=>b.remove());
   message('user',text);$('input').value='';$('send').disabled=true;
   try {
-    const r=await post('/api/chat',{message:text});message('agent',r.reply);trace(r.trace);
+    const r=await post('/api/chat',{message:text});message('agent',r.reply);trace(r.trace,r.metrics);
     if(r.approval) showApproval(r.approval);
   } catch(e) { message('agent',e.message); }
   finally { busy=false;$('send').disabled=false; }
@@ -62,7 +67,7 @@ $('confirm').onclick=async()=>{
   document.querySelectorAll('.review').forEach(b=>b.remove());
   try {
     const r=await post('/api/approve',{orderId:p.orderId,token:p.token});
-    message('agent',r.reply);trace(r.trace);await ledger();
+    message('agent',r.reply);trace(r.trace,r.metrics);await ledger();
   } catch(e) { message('agent',e.message); }
   finally {busy=false;}
 };
