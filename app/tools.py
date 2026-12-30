@@ -1,17 +1,34 @@
 import sqlite3
 import time
-from typing import Any
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 from . import db as storage
 from .rules import eligibility
 
-class OrderInput(BaseModel):
+class ToolModel(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+class OrderRecord(ToolModel):
+    id: str
+    account_id: str
+    item: str
+    cents: int = Field(ge=0)
+    delivered: str
+    reason: str
+    review: Literal[0, 1]
+    customer_notes: str = ""
+    tier: Literal["Standard", "Enterprise"]
+    region: str
+    shipment: str
+    refunded_cents: int | None
+
+class OrderInput(ToolModel):
     order_id: str
 
-class EligibilityInput(BaseModel):
-    order: dict[str, Any]
+class EligibilityInput(ToolModel):
+    order: OrderRecord
 
-class RefundInput(BaseModel):
+class RefundInput(ToolModel):
     order_id: str
     cents: int
     approval_token: str
@@ -39,8 +56,8 @@ def order_lookup(db: sqlite3.Connection, args: OrderInput, chaos: bool, trace: l
 
 def eligibility_engine(args: EligibilityInput, trace: list):
     started=time.perf_counter()
-    decision=eligibility(args.order)
-    trace.append({"tool":"eligibility","input":{"order_id":args.order.get("id")},"result":decision,
+    decision=eligibility(args.order.model_dump())
+    trace.append({"tool":"eligibility","input":{"order_id":args.order.id},"result":decision,
                   "duration_ms":round((time.perf_counter()-started)*1000,2)})
     return decision
 
