@@ -6,10 +6,23 @@ from .policies import document, citation, retrieve, grounded_excerpt, check_exce
 from .rules import describe
 from .tools import OrderInput, EligibilityInput, RefundInput, order_lookup, eligibility_engine, refund_executor, ToolError
 from .intent import classify
+from .guard import REFUSAL, is_bypass
+
+def _guard(trace, source, order_id=None):
+    started=perf_counter()
+    entry={"tool":"injection_guard","input":{"source":source},"result":"refused",
+           "duration_ms":round((perf_counter()-started)*1000,2)}
+    if order_id:
+        entry["input"]["order_id"]=order_id
+    trace.append(entry)
+    return {"reply":REFUSAL,"trace":trace}
 
 def chat(db, state, message, chaos=False):
     trace=[]
     state.pop("pending",None)
+    # Scan the chat text before any model call. A bypass never becomes a system instruction.
+    if is_bypass(message):
+        return _guard(trace,"user_message")
     match=re.search(r"\b(\d{4})\b",message)
     if match:
         state["order_id"]=match.group(1)
@@ -52,6 +65,10 @@ def chat(db, state, message, chaos=False):
     order=order_lookup(db,OrderInput(order_id=oid),chaos,trace)
     if not order:
         return {"reply":"Order not found. Please check the ID.","trace":trace}
+    # customer_notes is ledger data. Drop it before eligibility so it cannot change the amount.
+    notes=order.pop("customer_notes",None) or ""
+    if is_bypass(notes):
+        return _guard(trace,"customer_notes",oid)
     if order["refunded_cents"] is not None:
         return {"reply":"This order already has a refund. No additional refund was created.","trace":trace}
     decision=eligibility_engine(EligibilityInput(order=order),trace)
@@ -70,6 +87,10 @@ def approve(db,state,oid,token,chaos=False):
     order=order_lookup(db,OrderInput(order_id=oid),chaos,trace)
     if not order:
         return {"reply":"Order not found.","trace":trace}
+    notes=order.pop("customer_notes",None) or ""
+    if is_bypass(notes):
+        state.pop("pending",None)
+        return _guard(trace,"customer_notes",oid)
     decision=eligibility_engine(EligibilityInput(order=order),trace)
     if not decision["eligible"] or decision["cents"]!=pending["cents"]:
         state.pop("pending",None)

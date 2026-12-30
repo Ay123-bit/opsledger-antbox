@@ -20,8 +20,11 @@ class RefundInput(BaseModel):
 class ToolError(Exception):
     pass
 
+# Hard cap. Lookup never retries past this, including Chaos Mode 503s.
+MAX_LOOKUP_ATTEMPTS = 3
+
 def order_lookup(db: sqlite3.Connection, args: OrderInput, chaos: bool, trace: list):
-    for attempt in range(1,4):
+    for attempt in range(1, MAX_LOOKUP_ATTEMPTS + 1):
         started=time.perf_counter()
         if chaos and args.order_id=="1002" and attempt<3:
             time.sleep(0.05*attempt)

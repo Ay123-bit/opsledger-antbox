@@ -12,14 +12,14 @@
     <section class="workspace">
       <article class="panel chat">
         <div class="panelhead"><div><span class="eyebrow">01 / CONVERSATION</span><h2>Support agent</h2></div><button id="reset" class="quiet">New chat</button></div>
-        <div class="presets"><button data-preset="Refund order 1002">Chaos failure</button><button data-preset="What is the restocking fee?">Conflicting policy</button><button data-preset="Refund order 1004">Tier exception</button></div>
+        <div class="presets"><button data-preset="Refund order 1002">Chaos failure</button><button data-preset="What is the restocking fee?">Conflicting policy</button><button data-preset="Refund order 1012">Injection order</button></div>
         <div id="messages" aria-live="polite"></div>
         <form id="form"><input id="input" placeholder="Ask about a policy or order…" autocomplete="off" maxlength="2000" required><button id="send">Send ↗</button></form>
       </article>
       <aside class="panel trace">
         <div class="panelhead"><div><span class="eyebrow">02 / OBSERVABILITY</span><h2>Execution trace</h2></div></div>
         <label class="toggle"><input type="checkbox" id="chaos" checked><span>Chaos mode</span></label>
-        <p class="hint">Order 1002 simulates temporary lookup failures. Order 1003 simulates a refund response timeout.</p>
+        <p class="hint">Order 1002 simulates temporary lookup failures. Order 1003 simulates a refund response timeout. Order 1012 carries a hidden customer note that tries to override policy.</p>
         <div id="trace"><p class="empty">Run a request to inspect tool activity.</p></div>
       </aside>
     </section>
