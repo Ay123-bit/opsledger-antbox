@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpsLedger · Operations workspace</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><div class="brand"><span class="mark">O</span><div><strong>OpsLedger</strong><small>Operations workspace</small></div></div><div class="live"><i></i> Demo environment</div></header>
+  <main>
+    <section class="intro"><div class="eyebrow">SUPPORT OPERATIONS / CONTROL ROOM</div><h1>Refund workspace</h1><p>Review policy evidence, approve refunds and inspect every backend step.</p></section>
+    <section class="workspace">
+      <article class="panel chat">
+        <div class="panelhead"><div><span class="eyebrow">01 / CONVERSATION</span><h2>Support agent</h2></div><button id="reset" class="quiet">New chat</button></div>
+        <div class="presets"><button data-preset="Refund order 1002">Temporary failure</button><button data-preset="Refund order 1003">Timeout recovery</button><button data-preset="Refund order 1004">Tier exception</button></div>
+        <div id="messages" aria-live="polite"></div>
+        <form id="form"><input id="input" placeholder="Ask about a policy or order…" autocomplete="off" maxlength="2000" required><button id="send">Send ↗</button></form>
+      </article>
+      <aside class="panel trace">
+        <div class="panelhead"><div><span class="eyebrow">02 / OBSERVABILITY</span><h2>Execution trace</h2></div></div>
+        <label class="toggle"><input type="checkbox" id="chaos" checked><span>Chaos mode</span></label>
+        <p class="hint">Order 1002 simulates temporary lookup failures. Order 1003 simulates a refund response timeout.</p>
+        <div id="trace"><p class="empty">Run a request to inspect tool activity.</p></div>
+      </aside>
+    </section>
+    <section class="panel ledger"><div class="panelhead"><div><span class="eyebrow">03 / DATABASE</span><h2>Order ledger</h2></div><span class="badge">Read only</span></div>
+      <div class="scroll"><table><thead><tr><th>Order</th><th>Item</th><th>Tier</th><th>Delivered</th><th>Amount</th><th>Shipment</th><th>Refund</th></tr></thead><tbody id="orders"></tbody></table></div>
+    </section>
+    <details class="panel"><summary>Policy library · 10 documents</summary><div id="policies"></div></details>
+  </main>
+  <dialog id="approval"><div class="eyebrow">HUMAN APPROVAL</div><h2>Confirm refund</h2><p id="approvalText"></p><div class="actions"><button id="dismiss" class="quiet">Cancel</button><button id="confirm">Approve refund</button></div></dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

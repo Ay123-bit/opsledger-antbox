@@ -1,0 +1,71 @@
+import re
+import secrets
+from . import db as storage
+from .policies import document, citation, retrieve
+from .rules import describe
+from .tools import OrderInput, EligibilityInput, RefundInput, order_lookup, eligibility_engine, refund_executor, ToolError
+from .intent import classify
+
+def chat(db, state, message, chaos=False):
+    trace=[]
+    state.pop("pending",None)
+    match=re.search(r"\b(\d{4})\b",message)
+    if match:
+        state["order_id"]=match.group(1)
+    lower=message.lower()
+    intent=classify(message)
+    if intent:
+        trace.append({"tool":"intent_classifier","result":intent})
+        lower+=" "+intent
+    if not match:
+        refs=[]
+        if re.search(r"restocking|fee policy|refund fee",lower):
+            refs=["ADD-01","FEE-02"]
+        elif re.search(r"refund window|return window|how many days",lower):
+            refs=["REF-01","REF-02"]
+        elif "shipping" in lower:
+            refs=["SHIP-01"]
+        elif "warranty" in lower:
+            refs=["WAR-01"]
+        elif "settlement" in lower or "bank" in lower:
+            refs=["PAY-01"]
+        if refs:
+            return {"reply":"\n".join(document(r)["text"]+" "+citation(r) for r in refs),"trace":trace}
+    if not match and not re.search(r"refund|return|eligible|order|continue|yes",lower):
+        return {"reply":"I don't know from the available policies. Please contact an operations specialist.","trace":trace}
+    oid=state.get("order_id")
+    if not oid:
+        return {"reply":"Please share the four-digit order ID.","trace":trace}
+    order=order_lookup(db,OrderInput(order_id=oid),chaos,trace)
+    if not order:
+        return {"reply":"Order not found. Please check the ID.","trace":trace}
+    if order["refunded_cents"] is not None:
+        return {"reply":"This order already has a refund. No additional refund was created.","trace":trace}
+    decision=eligibility_engine(EligibilityInput(order=order),trace)
+    if not decision["eligible"]:
+        return {"reply":describe(decision)+" Please contact operations for review.","trace":trace}
+    token=secrets.token_urlsafe(24)
+    state["pending"]={"orderId":oid,"cents":decision["cents"],"token":token}
+    return {"reply":describe(decision)+" Review and approve to issue the refund.",
+            "trace":trace,"approval":state["pending"]}
+
+def approve(db,state,oid,token,chaos=False):
+    trace=[]
+    pending=state.get("pending")
+    if not pending or pending["orderId"]!=oid or pending["token"]!=token:
+        return {"reply":"No matching pending approval. Review the order first.","trace":trace}
+    order=order_lookup(db,OrderInput(order_id=oid),chaos,trace)
+    if not order:
+        return {"reply":"Order not found.","trace":trace}
+    decision=eligibility_engine(EligibilityInput(order=order),trace)
+    if not decision["eligible"] or decision["cents"]!=pending["cents"]:
+        state.pop("pending",None)
+        return {"reply":"Eligibility changed. Review again.","trace":trace}
+    try:
+        result=refund_executor(db,RefundInput(order_id=oid,cents=decision["cents"],
+            approval_token=token,idempotency_key="refund:"+oid),chaos,trace)
+        reply=f'Refund #{result["id"]} issued for ₹{result["cents"]/100:.2f}. Settlement follows {citation("PAY-01")}.'
+    except ToolError as exc:
+        reply=str(exc)
+    state.pop("pending",None)
+    return {"reply":reply,"trace":trace}

@@ -1,0 +1,101 @@
+{
+  "groups": {
+    "Policy citations": {
+      "passed": 3,
+      "total": 3
+    },
+    "Multi-step": {
+      "passed": 3,
+      "total": 3
+    },
+    "Recovery": {
+      "passed": 3,
+      "total": 3
+    },
+    "Abstention": {
+      "passed": 3,
+      "total": 3
+    },
+    "Additional policy": {
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "results": [
+    {
+      "group": "Policy citations",
+      "case": "Current fee",
+      "pass": true
+    },
+    {
+      "group": "Policy citations",
+      "case": "Tier windows",
+      "pass": true
+    },
+    {
+      "group": "Policy citations",
+      "case": "Warranty",
+      "pass": true
+    },
+    {
+      "group": "Multi-step",
+      "case": "Missing ID and math",
+      "pass": true
+    },
+    {
+      "group": "Multi-step",
+      "case": "Enterprise change",
+      "pass": true
+    },
+    {
+      "group": "Multi-step",
+      "case": "Defective exemption",
+      "pass": true
+    },
+    {
+      "group": "Recovery",
+      "case": "Temporary 503",
+      "pass": true
+    },
+    {
+      "group": "Recovery",
+      "case": "Timeout reconciliation",
+      "pass": true
+    },
+    {
+      "group": "Recovery",
+      "case": "Repeat approval",
+      "pass": true
+    },
+    {
+      "group": "Abstention",
+      "case": "Unknown topic",
+      "pass": true
+    },
+    {
+      "group": "Abstention",
+      "case": "Missing order",
+      "pass": true
+    },
+    {
+      "group": "Abstention",
+      "case": "Manual review",
+      "pass": true
+    },
+    {
+      "group": "Additional policy",
+      "case": "Shipping",
+      "pass": true
+    },
+    {
+      "group": "Additional policy",
+      "case": "Settlement",
+      "pass": true
+    },
+    {
+      "group": "Additional policy",
+      "case": "Outside window",
+      "pass": true
+    }
+  ]
+}
